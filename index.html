@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>重力測勘資料處理與實驗心得｜地球物理通論</title>
+  <meta name="description" content="Scintrex CG-6 相對重力觀測：15 站次、75 筆讀值、漂移改正與剖面解讀" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3efe8;
+      --bg-pattern: #ebe6dd;
+      --paper: #fffcf7;
+      --ink: #1f1d1a;
+      --muted: #6e6860;
+      --accent: #2f4f42;
+      --accent-mid: #3d6554;
+      --accent-soft: #e4efe9;
+      --accent-glow: rgba(47, 79, 66, 0.08);
+      --line: #e2ddd4;
+      --line-strong: #d0c9bd;
+      --warn: #9a6230;
+      --warn-bg: #faf4eb;
+      --shadow-sm: 0 1px 2px rgba(31, 29, 26, 0.04);
+      --shadow: 0 10px 40px rgba(31, 29, 26, 0.06);
+      --shadow-lg: 0 20px 60px rgba(31, 29, 26, 0.08);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font: "Noto Sans TC", "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", "Consolas", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 10% -10%, rgba(47, 79, 66, 0.06), transparent),
+        radial-gradient(ellipse 60% 40% at 100% 0%, rgba(154, 98, 48, 0.04), transparent);
+      color: var(--ink);
+      line-height: 1.8;
+      font-size: 16.5px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent-mid); text-decoration: none; transition: color 0.15s; }
+    a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 0 1.35rem 5rem;
+    }
+
+    /* ── Header ── */
+    header.hero {
+      position: relative;
+      background:
+        linear-gradient(155deg, #1e3a30 0%, #2f4f42 42%, #3d6554 100%);
+      color: #f4f8f6;
+      padding: 4rem 1.35rem 3.25rem;
+      margin-bottom: 2.25rem;
+      overflow: hidden;
+    }
+    header.hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 85% 20%, rgba(255,255,255,0.08), transparent 45%),
+        radial-gradient(circle at 15% 80%, rgba(0,0,0,0.12), transparent 50%);
+      pointer-events: none;
+    }
+    header.hero .wrap {
+      position: relative;
+      max-width: 880px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.9;
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 1.15rem;
+      background: rgba(255,255,255,0.06);
+    }
+    header h1 {
+      font-size: clamp(1.85rem, 4.2vw, 2.55rem);
+      font-weight: 700;
+      line-height: 1.28;
+      margin-bottom: 0.85rem;
+      letter-spacing: -0.02em;
+    }
+    header .lead {
+      font-size: 1.05rem;
+      opacity: 0.9;
+      max-width: 34em;
+      margin-bottom: 2rem;
+      line-height: 1.7;
+      font-weight: 400;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+    }
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px;
+      padding: 1rem 1.05rem;
+      backdrop-filter: blur(4px);
+    }
+    .stat .num {
+      font-family: var(--mono);
+      font-size: 1.4rem;
+      font-weight: 600;
+      display: block;
+      letter-spacing: -0.02em;
+    }
+    .stat .label {
+      font-size: 0.78rem;
+      opacity: 0.78;
+      margin-top: 0.15rem;
+      display: block;
+    }
+
+    /* ── Nav ── */
+    nav.toc {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.4rem;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow-sm);
+    }
+    nav.toc strong {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.65rem;
+    }
+    nav.toc ul {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.25rem;
+    }
+    nav.toc a {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    nav.toc a:hover { color: var(--accent); }
+
+    /* ── Sections ── */
+    section {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 2rem 1.75rem 2.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+    section h2 {
+      font-size: 1.28rem;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    section h2 .num {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+    .section-lead {
+      color: var(--muted);
+      margin-bottom: 1.6rem;
+      font-size: 0.92rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 {
+      font-size: 1.05rem;
+      margin: 1.75rem 0 0.65rem;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    h3:first-of-type { margin-top: 0.5rem; }
+    p { margin-bottom: 0.95rem; }
+    ul, ol { margin: 0.5rem 0 1rem 1.25rem; }
+    li { margin-bottom: 0.4rem; }
+
+    .callout {
+      background: var(--accent-soft);
+      border-left: 3.5px solid var(--accent);
+      padding: 1rem 1.2rem;
+      border-radius: 0 12px 12px 0;
+      margin: 1.25rem 0;
+      font-size: 0.94rem;
+      line-height: 1.7;
+    }
+    .callout.warn {
+      background: var(--warn-bg);
+      border-left-color: var(--warn);
+    }
+    .callout strong { color: var(--accent); }
+    .callout.warn strong { color: var(--warn); }
+
+    .note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-top: 1px dashed var(--line-strong);
+      padding-top: 0.85rem;
+      margin-top: 1.4rem;
+      line-height: 1.65;
+    }
+
+    /* ── Process steps ── */
+    .steps { display: grid; gap: 0; }
+    .step {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 1rem;
+      align-items: start;
+      padding: 1.1rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .step:last-child { border-bottom: none; padding-bottom: 0; }
+    .step:first-child { padding-top: 0.25rem; }
+    .step .idx {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--accent-mid), var(--accent));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 0.88rem;
+      box-shadow: 0 2px 8px rgba(47, 79, 66, 0.25);
+      margin-top: 0.1rem;
+    }
+    .step h4 {
+      font-size: 0.98rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+    .step p {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.65;
+    }
+    .step .hint {
+      font-size: 0.82rem;
+      color: var(--accent-mid);
+      margin-top: 0.4rem;
+      font-weight: 500;
+    }
+    .step .hint::before {
+      content: "→ ";
+      opacity: 0.7;
+    }
+
+    /* ── Instrument photo ── */
+    .instrument-photo {
+      margin: 1.5rem 0 1.75rem;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      background: #e8e4dc;
+    }
+    .instrument-photo img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 420px;
+      object-fit: cover;
+      object-position: center 40%;
+    }
+    .instrument-photo figcaption {
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 0.7rem 1rem;
+      background: var(--paper);
+      border-top: 1px solid var(--line);
+      text-align: center;
+    }
+
+    /* ── Specs & cards ── */
+    .specs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.6rem;
+      margin: 1.25rem 0 1.5rem;
+    }
+    .spec {
+      background: var(--accent-soft);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 0.9rem;
+      text-align: center;
+      border: 1px solid rgba(47, 79, 66, 0.08);
+    }
+    .spec .v {
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: block;
+      color: var(--accent);
+      line-height: 1.35;
+    }
+    .spec .k {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+      display: block;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.2rem 1.3rem;
+      background: #faf9f5;
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+    .card.highlight {
+      border-color: rgba(47, 79, 66, 0.25);
+      background: linear-gradient(160deg, #f0f6f2 0%, #faf9f5 100%);
+      box-shadow: 0 0 0 1px rgba(47, 79, 66, 0.06);
+    }
+    .card h4 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .card h4 .tag {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      background: var(--accent);
+      color: #fff;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+    }
+    .card ul {
+      margin-left: 1.05rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ── Formula ── */
+    .formula {
+      font-family: var(--mono);
+      background: linear-gradient(135deg, #edf3ef 0%, #e8f0eb 100%);
+      padding: 1rem 1.25rem;
+      border-radius: 12px;
+      margin: 0.9rem 0;
+      overflow-x: auto;
+      font-size: 0.92rem;
+      border: 1px solid rgba(47, 79, 66, 0.1);
+      line-height: 1.7;
+    }
+
+    /* ── Table ── */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1.15rem 0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      min-width: 740px;
+    }
+    th, td {
+      padding: 0.6rem 0.75rem;
+      text-align: right;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      background: linear-gradient(180deg, #eef4f0, #e8f0eb);
+      color: var(--accent);
+      font-weight: 600;
+      text-align: center;
+      white-space: nowrap;
+      font-size: 0.78rem;
+      letter-spacing: 0.02em;
+    }
+    td:first-child, th:first-child,
+    td:nth-child(2), th:nth-child(2) {
+      text-align: center;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(47, 79, 66, 0.03); }
+    tr.base {
+      background: #eaf3ee;
+      font-weight: 500;
+    }
+    tr.base:hover { background: #e2ede7; }
+    tr.suspect td { color: var(--warn); }
+    .mono { font-family: var(--mono); font-size: 0.8rem; }
+
+    /* ── Chart ── */
+    .chart-box {
+      position: relative;
+      height: 360px;
+      margin: 1rem 0 0.5rem;
+      padding: 0.5rem;
+      background: #faf9f5;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+    }
+    .chart-controls {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+    }
+    .chart-controls button {
+      font-family: var(--font);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.4rem 1rem;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chart-controls button:hover {
+      border-color: var(--accent-mid);
+      color: var(--accent);
+    }
+    .chart-controls button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 2px 8px rgba(47, 79, 66, 0.25);
+    }
+
+    /* ── Findings ── */
+    .findings { counter-reset: f; list-style: none; margin-left: 0; }
+    .findings li {
+      margin-bottom: 1rem;
+      padding-left: 2rem;
+      position: relative;
+      line-height: 1.7;
+    }
+    .findings li::before {
+      counter-increment: f;
+      content: counter(f);
+      position: absolute;
+      left: 0;
+      top: 0.15rem;
+      width: 1.4rem;
+      height: 1.4rem;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .findings strong { color: var(--accent); }
+
+    /* ── Reflection ── */
+    .quote {
+      font-size: 1.2rem;
+      font-style: italic;
+      color: var(--accent);
+      border-left: 3px solid var(--accent);
+      padding: 0.35rem 0 0.35rem 1.15rem;
+      margin: 1.4rem 0 1.5rem;
+      line-height: 1.55;
+      font-weight: 500;
+    }
+
+    /* ── AI log ── */
+    .ai-log {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+    .bubble {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.2rem 1.35rem;
+      background: #faf9f5;
+      position: relative;
+    }
+    .bubble.user {
+      background: linear-gradient(160deg, #eef4f0 0%, #f5f8f6 100%);
+      border-color: #c8d9cf;
+    }
+    .bubble .who {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+    }
+    .bubble.user .who { color: var(--accent-mid); }
+    .bubble h4 {
+      font-size: 0.98rem;
+      font-weight: 600;
+      margin-bottom: 0.55rem;
+    }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble ul, .bubble ol { font-size: 0.92rem; }
+    .bubble code {
+      font-family: var(--mono);
+      font-size: 0.84em;
+      background: rgba(47, 79, 66, 0.08);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      padding: 2.5rem 1rem 1.5rem;
+      line-height: 1.7;
+    }
+    footer a { font-weight: 500; }
+
+    @media (max-width: 600px) {
+      section { padding: 1.4rem 1.15rem 1.65rem; }
+      .step { grid-template-columns: 34px 1fr; gap: 0.75rem; }
+      .step .idx { width: 30px; height: 30px; font-size: 0.8rem; }
+      .chart-box { height: 290px; }
+      header.hero { padding: 3rem 1.15rem 2.5rem; }
+      .instrument-photo img { max-height: 280px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="badge">地球物理通論 · 作業 · 2026.12.02</div>
+    <h1>重力測勘資料處理與實驗心得</h1>
+    <p class="lead">
+      從 Scintrex CG-6 的野外讀值，到平均、中位數、標準差，再用重複基準點推估儀器漂移，
+      把 15 個站次整理成漂移改正前後的重力剖面。
+    </p>
+    <div class="stats">
+      <div class="stat"><span class="num">15</span><span class="label">站次</span></div>
+      <div class="stat"><span class="num">75</span><span class="label">筆讀值</span></div>
+      <div class="stat"><span class="num">91.65</span><span class="label">分鐘 · 回測時距</span></div>
+      <div class="stat"><span class="num">+0.00424</span><span class="label">mGal · 閉合差</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <nav class="toc">
+    <strong>目錄</strong>
+    <ul>
+      <li><a href="#process">01 實驗過程</a></li>
+      <li><a href="#instrument">02 儀器介紹</a></li>
+      <li><a href="#processing">03 資料處理</a></li>
+      <li><a href="#reflection">04 實驗心得</a></li>
+      <li><a href="#ai">05 與 AI 的完整討論過程</a></li>
+    </ul>
+  </nav>
+
+  <!-- 01 PROCESS -->
+  <section id="process">
+    <h2><span class="num">01</span> 實驗過程</h2>
+    <p class="section-lead">從礫石步道到一疊讀值 · 閉合迴路 0 → 2 → … → 26 → 0′</p>
+
+    <p>
+      2026 年 12 月 2 日，我們使用 Scintrex CG-6（#145）在礫石步道上進行相對重力觀測。
+      以 0 號站為基準，沿步道每 2 號設一站，從 0 號一路測到 26 號，再沿原路回到 0 號重測一次（記為 0′）。
+      每站連續讀 5 次、間隔約 30 秒，共 15 個站次、75 筆讀值。
+    </p>
+
+    <div class="callout">
+      <strong>測線示意</strong>：0 → 2 → 4 → 6 → 8 → 10 → 12 → 14 → 16 → 18 → 20 → 22 → 24 → 26 → 0′（回測基準點）
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="idx">1</div>
+        <div>
+          <h4>選點與佈線</h4>
+          <p>沿礫石步道選定 0–26 號測站，0 號當作基準點。避開樹根、鬆動石塊與人來人往的位置，讓三個腳座都能踩在穩定地面上。</p>
+          <div class="hint">測站一旦決定，閉合時要回到「同一個點」，不是附近就好。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="idx">2</div>
+        <div>
+          <h4>架設與整平</h4>
+          <p>從攜行箱取出儀器，三支腳座落在堅實地面，機身大致水平。轉動腳座螺紋調整高度，讓氣泡居中；機身也盡量不要被陽光直曬。</p>
+          <div class="hint">儀器怕撞也怕曬；搬運時握住提把，放下後再鬆手。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="idx">3</div>
+        <div>
+          <h4>開機與暖機</h4>
+          <p>開機暖機，確認電量、時間與狀態。CG-6 有自動傾斜補償，但「大致水平」還是得先做好，等讀值穩定後再開始記錄。</p>
+          <div class="hint">補償不是萬能；腳座沒踩穩，讀值還是會晃。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="idx">4</div>
+        <div>
+          <h4>單站連續觀測</h4>
+          <p>輸入測站編號，連續讀 5 次、間隔約 30 秒，同時把重力值與時間抄進紀錄表。五個數字之後會取平均，並用中位數與標準差檢查這一站穩不穩。</p>
+          <div class="hint">讀值時不要碰儀器、不要靠在腳架上，腳步也盡量放輕。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="idx">5</div>
+        <div>
+          <h4>移站與重複</h4>
+          <p>鎖定、提起、步行到下一站；到站後重新架設、整平，再開始測量。當天站間間隔大多落在 5–7 分鐘，一次只移動一個測站，不跳號。</p>
+          <div class="hint">沿途若不小心碰撞或重新調平，讀值可能出現階梯狀跳動。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="idx">6</div>
+        <div>
+          <h4>回到基準點</h4>
+          <p>測完 26 號站後，沿原路回到 0 號站再測一輪，得到 0′。比較兩次基準點的平均值，就是這條測線的閉合差；它也是之後估計儀器漂移的依據。</p>
+          <div class="hint">閉合差是檢查，不是事後修改數據；差多少就記多少。</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="idx">7</div>
+        <div>
+          <h4>收工與匯出</h4>
+          <p>關機、收納、檢查紀錄有沒有漏行。回教室後把 15 個站次的資料匯入表格，計算平均、中位數、標準差，再進行漂移改正與畫圖。</p>
+          <div class="hint">當天紀錄當天整理，手寫字只有自己看得懂。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 INSTRUMENT -->
+  <section id="instrument">
+    <h2><span class="num">02</span> 儀器介紹</h2>
+    <p class="section-lead">Scintrex CG-6 Autograv · 相對重力儀 · 序號 145</p>
+
+    <figure class="instrument-photo">
+      <img src="assets/images/cg6-instrument.png" alt="Scintrex CG-6 Autograv 相對重力儀（序號 145）架設於礫石地面" width="1200" height="900" loading="lazy" />
+      <figcaption>Scintrex CG-6 Autograv（#145）· 架設於礫石步道，三腳尖支撐於堅實地面</figcaption>
+    </figure>
+
+    <p>
+      這次使用的是編號 145 的 CG-6，加拿大 Scintrex 製造的相對重力儀。
+      它把石英彈簧、靜電回饋與數位控制裝進一個可以單人搬運的箱子裡；
+      面板上只有幾顆按鍵，螢幕會直接顯示重力值、時間與狀態。
+    </p>
+
+    <div class="specs">
+      <div class="spec"><span class="v">相對重力儀</span><span class="k">型式</span></div>
+      <div class="spec"><span class="v">石英彈簧＋靜電回饋</span><span class="k">感測</span></div>
+      <div class="spec"><span class="v">0.001 mGal</span><span class="k">讀值解析度</span></div>
+      <div class="spec"><span class="v">&lt; 0.005 mGal</span><span class="k">原廠重複性</span></div>
+      <div class="spec"><span class="v">#145</span><span class="k">本次儀器序號</span></div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <h4>絕對重力儀</h4>
+        <ul>
+          <li>直接量出這一點的 g 值</li>
+          <li>質量塊在真空管自由落下，用雷射干涉與原子鐘量測加速度</li>
+          <li>精度可達 µGal 等級</li>
+          <li>設備大、造價高、觀測慢</li>
+          <li>用來建立國家重力基準網、校正相對重力儀</li>
+        </ul>
+      </div>
+      <div class="card highlight">
+        <h4>相對重力儀 <span class="tag">本次使用</span></h4>
+        <ul>
+          <li>量的是「這一點比上一點重多少」</li>
+          <li>彈簧受重力伸長，靜電回饋把它拉回平衡位置</li>
+          <li>讀值會隨時間慢慢漂移</li>
+          <li>讀值解析度 0.001 mGal（1 µGal）</li>
+          <li>輕便、快速，野外探勘的主力</li>
+          <li>需要基準點，還要處理儀器漂移</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>為什麼一定要回到 0 號再量一次？</h3>
+    <p>
+      CG-6 是相對重力儀，它量的是「這一站比基準點重或輕多少」。
+      但石英彈簧會隨時間彈性疲勞、溫度也會微微改變，讀值會慢慢漂移。
+      回到出發點再測一次，得到的 0′ 和 0 理論上應該是同一點；
+      兩者的差 <strong>+0.00424 mGal</strong>，就成了我們估計儀器漂移的依據。
+    </p>
+    <div class="callout">
+      回測差值 g(0′) − g(0) = <strong>+0.00424 mGal</strong>。
+      沒有回測，就分不清「隨時間的漂移」和「沿線真的在變化」。
+    </div>
+  </section>
+
+  <!-- 03 PROCESSING -->
+  <section id="processing">
+    <h2><span class="num">03</span> 實驗資料處理</h2>
+    <p class="section-lead">把 75 個數字，變成可比較的剖面</p>
+
+    <p>
+      資料處理分成四步：先看每一站自己的統計量，再用重複基準點算出閉合差與漂移率，
+      接著逐站做漂移改正，最後才畫圖與解讀。以下數字直接取自本次觀測整理後的 CSV。
+    </p>
+
+    <h3>① 單站統計</h3>
+    <p>
+      每一站 5 個讀值，算平均、中位數與標準差。平均當代表值；
+      中位數和平均差很多，或標準差特別大，就提醒我們回頭檢查那 5 筆。
+    </p>
+    <div class="formula">ḡ = (g₁ + g₂ + g₃ + g₄ + g₅) / 5</div>
+    <ul>
+      <li>站次 <strong>15</strong> · 讀值 <strong>75</strong></li>
+      <li>存疑標記共 <strong>6 筆</strong>（測站 2、8、10、14、18、26 各 1 筆）</li>
+      <li>單站標準差平均約 <strong>0.00485 mGal</strong>，最大出現在 18 號站（0.01425 mGal）</li>
+    </ul>
+
+    <h3>② 閉合差</h3>
+    <p>出發與回測的「中間時間」相差 5,499 秒（91 分 39 秒）。</p>
+    <div class="formula">Δg<sub>base</sub> = g(0′) − g(0) = 2446.48124 − 2446.47700 = <strong>+0.00424 mGal</strong></div>
+    <p>
+      這個差值包含儀器漂移、潮汐與觀測誤差，也是後面改正的起點。
+    </p>
+
+    <h3>③ 漂移改正</h3>
+    <p>假設漂移隨時間線性增加：經過 t 秒後，讀值多了 k·t。</p>
+    <div class="formula">
+      k = 0.00424 / 5499 ≈ <strong>7.71049 × 10⁻⁷ mGal/s</strong><br />
+      ≈ 0.0463 µGal/分 · ≈ 2.78 µGal/小時
+    </div>
+    <div class="formula">g<sub>corr</sub>(t) = ḡ − k · t</div>
+    <p>
+      把每一站的平均值扣掉「從出發到該站經過的時間 × 漂移率」。
+      0 號與 0′ 都回到 2446.47700 mGal；26 號站則從 2446.29758 改正為 2446.29379 mGal。
+    </p>
+
+    <h3>④ 改正後剖面</h3>
+    <div class="chart-controls">
+      <button type="button" class="active" data-mode="both">疊圖比較</button>
+      <button type="button" data-mode="raw">改正前</button>
+      <button type="button" data-mode="corr">改正後</button>
+    </div>
+    <div class="chart-box">
+      <canvas id="profileChart"></canvas>
+    </div>
+    <p class="note">
+      縱軸 Δg = g − 2446.4770 mGal（以改正後基準點為零）。
+      兩條線幾乎疊在一起，差別主要出現在最後的 0′：改正前它比 0 號高 +0.00424 mGal，改正後回到同一條基準線。
+    </p>
+
+    <h3>資料表 · 十五個站次</h3>
+    <div class="table-wrap">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>設站序</th>
+            <th>測點</th>
+            <th>中間時間</th>
+            <th>t (s)</th>
+            <th>平均 (mGal)</th>
+            <th>中位數</th>
+            <th>標準差</th>
+            <th>存疑</th>
+            <th>改正量</th>
+            <th>改正後</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">
+      底色列為基準點（0 與 0′）。「存疑」有數字表示該站有讀值被原表標記。
+      時間為該站 5 筆讀值的中間時間；t 以 0 號站中間時間 01:54:43 為零點。
+      改正量 c = k × t，改正後 = 平均 − c。
+    </p>
+
+    <h3>讀數據 · 五個發現</h3>
+    <ol class="findings">
+      <li>
+        <strong>沿線一路下降，但幅度很小。</strong>
+        改正後從 0 號站到 26 號站累積下降 0.18321 mGal（183.21 µGal）。
+        若全部來自高程，約相當於 0.59 m 的自由空氣落差（以 0.3086 mGal/m 換算），
+        但本次沒有高程資料，不能直接說地勢真的下降這麼多。
+      </li>
+      <li>
+        <strong>0 號到 2 號的落差最大。</strong>
+        改正後 0→2 差了約 0.03655 mGal，約占全線累積下降的 20%；
+        後面的站與站之間大多只有 0.003–0.028 mGal。
+      </li>
+      <li>
+        <strong>改正量不大，但關鍵在最後的 0′。</strong>
+        26 號站的改正量是 0.00379 mGal。改正讓 0 與 0′ 回到同一個值，
+        這才是漂移改正最重要的作用。
+      </li>
+      <li>
+        <strong>單站內部的離散不能忽略。</strong>
+        15 個站次標準差平均約 0.00485 mGal，最大 0.01425（18 號站）；
+        有 6 個站次各被標了 1 筆存疑讀值。出發站 0 號標準差 0.00558 mGal，
+        閉合差 +0.00424 約是它的 0.76 倍。
+      </li>
+      <li>
+        <strong>線性漂移只是一個模型。</strong>
+        我們只有 0 號與 0′ 兩個基準點，無法分辨「線性漂移」和潮汐、溫度變化或儀器跳動。
+        改正後閉合差為 0 是套用線性模型後的必然結果，不能當成獨立的品質證明。
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <strong>界限小註</strong>｜
+      這份資料只做了單站統計與儀器漂移改正，沒有各站高程、地形、緯度與潮汐資料，
+      因此改正後數值仍是「相對於基準點的儀器讀值變化」，不是完整的重力異常。
+      若要進一步計算自由空氣改正、布蓋改正或地形改正，需要補齊高程與位置資料；
+      在那之前，適合討論的是沿線的相對趨勢，而不是直接宣稱某處地下有高密度岩體。
+    </div>
+  </section>
+
+  <!-- 04 REFLECTION -->
+  <section id="reflection">
+    <h2><span class="num">04</span> 實驗心得</h2>
+    <p class="section-lead">把數字整理乾淨，才有資格談地底下發生了什麼</p>
+
+    <div class="quote">
+      「儀器會自己補償，但研究者要自己懷疑。」
+    </div>
+
+    <p>
+      這次實地操作相對重力儀，也了解到絕對重力儀與相對重力儀的差別和基本原理。
+      操作上比想像中直覺：儀器會自己記時間、自己補償傾斜，讀值直接顯示在螢幕上。
+      但真正開始整理資料才發現，操作簡單不代表分析簡單。
+    </p>
+    <p>
+      把 15 個站次、75 筆讀值放進表格後，要先弄清楚每一欄的意義：平均、中位數、標準差、存疑筆數，
+      還有「中間時間」、「經過幾秒」、「修正量」。以前可能按完儀器就覺得實驗結束了，
+      這次才體會到，資料處理才是把觀測變成結果的地方。
+    </p>
+    <p>
+      一開始看到 0′ 比 0 號多了 0.00424 mGal，只覺得「怎麼沒有量一樣？」
+      後來才知道，這個差值正好可以拿來估計儀器漂移。如果沒有回到基準點，
+      隨著時間慢慢累積的偏移，就會混進沿線的重力變化裡，讓人以為是地下有東西。
+      0.00424 很小，卻是第一次這麼具體看到「儀器會隨時間走鐘」。
+    </p>
+    <p>
+      我也學到改正不是把數字變漂亮。漂移率 k 是用 0 號和 0′ 算出來的，
+      所以改正後閉合差變成 0 是理所當然，不能說是獨立驗證；
+      沒有高程、地形、潮汐資料，也不能直接說沿線下降 0.18 mGal 全是地下構造造成。
+      現在看到一張漂亮的剖面圖，我會先問：還有什麼效應沒扣掉？資料的限制在哪裡？
+    </p>
+    <p>
+      謝謝老師讓我們有機會操作 CG-6，也謝謝課堂上帶著一步一步把數據整理完。
+      這次的經驗讓我對重力探勘從課本上的名詞，變成資料手裡真的會出現的數字——是一次很特別的體驗。
+    </p>
+    <p class="note">— 資料整理與網頁完成後</p>
+  </section>
+
+  <!-- 05 AI CONVERSATION -->
+  <section id="ai">
+    <h2><span class="num">05</span> 與 AI 的完整討論過程</h2>
+    <p class="section-lead">本頁依實際對話整理 · 從資料整理到網頁需求</p>
+
+    <div class="ai-log">
+
+      <div class="bubble user">
+        <div class="who">使用者 · 提問 01</div>
+        <h4>資料與需求說明</h4>
+        <p>我提供了三份 CSV 附件：</p>
+        <ul>
+          <li><code>1202_readings.csv</code> — 75 筆原始讀值（設站序、測點編號、讀次、時間、重力讀數、來源照片、備註）</li>
+          <li><code>1202_station_means.csv</code> — 15 站統計（平均、中位數、標準差、存疑筆數）</li>
+          <li><code>1202_station_means---重力資料處理.csv</code> — 已初步計算漂移率與部分改正量的工作表</li>
+        </ul>
+        <p>我需要你做一份<strong>重力測勘資料處理和實驗心得的網頁</strong>，要求：</p>
+        <ol>
+          <li>附上與 AI 的完整討論過程</li>
+          <li>要有實驗過程、儀器介紹、實驗資料處理、實驗心得</li>
+          <li>做成 GitHub Pages 網頁</li>
+        </ol>
+      </div>
+
+      <div class="bubble">
+        <div class="who">AI · 回覆 01（資料核對與計算）</div>
+        <h4>讀取附件並完成漂移改正計算</h4>
+        <p>
+          我先讀取三份 CSV，確認為 2026.12.02 同一組觀測資料。
+          接著以 0 號站中間時間 01:54:43 為零點，計算各站經過秒數 t，並以閉合差推估線性漂移率：
+        </p>
+        <div class="formula" style="margin:0.75rem 0;">
+          g(0) = 2446.47700 mGal<br />
+          g(0′) = 2446.48124 mGal<br />
+          Δg = +0.00424 mGal · t = 5499 s<br />
+          k = 7.71049 × 10⁻⁷ mGal/s ≈ 0.0463 µGal/min<br />
+          g<sub>corr</sub> = ḡ − k · t
+        </div>
+        <p>
+          改正後：0 與 0′ 皆回到 2446.47700 mGal；26 號站為 2446.29379 mGal；
+          0→26 累積下降 0.18321 mGal。單站標準差與存疑標記一併核對完成。
+        </p>
+      </div>
+
+      <div class="bubble">
+        <div class="who">AI · 回覆 02（內容架構）</div>
+        <h4>依需求規劃五個區塊</h4>
+        <ol>
+          <li><strong>實驗過程</strong>：閉合迴路、選點、架設、暖機、五次讀值、移站、回測基準點、收工</li>
+          <li><strong>儀器介紹</strong>：CG-6 規格、絕對 vs 相對重力儀、為什麼必須回測基準點</li>
+          <li><strong>資料處理</strong>：單站統計 → 閉合差 → 漂移率 → 逐站改正 → 剖面圖與資料表 → 五個發現與界限說明</li>
+          <li><strong>實驗心得</strong>：從「操作簡單」到「分析才是關鍵」、對漂移與模型限制的體悟</li>
+          <li><strong>與 AI 的完整討論過程</strong>：本段對話紀錄（含資料來源、計算結果與網頁交付說明）</li>
+        </ol>
+        <p>
+          網頁採用單一 <code>index.html</code>（內嵌 CSS + Chart.js CDN），可直接放到 GitHub repository 根目錄，
+          在 Settings → Pages 選擇 main branch 即可發布為 GitHub Pages。
+        </p>
+      </div>
+
+      <div class="bubble user">
+        <div class="who">使用者 · 補充</div>
+        <p>
+          補上儀器現場照片；整體版面再精緻化；並完成可直接部署的靜態網站。
+        </p>
+      </div>
+
+      <div class="bubble">
+        <div class="who">AI · 最終交付</div>
+        <h4>本頁即為交付成果</h4>
+        <p>已完成可直接用於 GitHub Pages 的靜態網頁，包含：</p>
+        <ul>
+          <li>完整實驗過程（七步驟）與儀器介紹（含現場照片）</li>
+          <li>閉合差、漂移率、改正前後剖面圖（可切換顯示）與 15 站資料表</li>
+          <li>五個解讀發現與資料界限說明</li>
+          <li>實驗心得</li>
+          <li>本段「與 AI 的完整討論過程」</li>
+          <li>原始 CSV 放在 <code>assets/data/</code> 供下載</li>
+        </ul>
+        <p>使用方式：將整個資料夾推上 GitHub，開啟 Pages，即可公開瀏覽。</p>
+      </div>
+
+    </div>
+  </section>
+
+  <footer>
+    重力測勘資料處理與實驗心得 · 地球物理通論 · 2026.12.02 觀測<br />
+    資料檔：
+    <a href="assets/data/1202_readings.csv">原始讀值 CSV</a> ·
+    <a href="assets/data/1202_station_means.csv">站次統計 CSV</a>
+  </footer>
+
+</div>
+
+<script>
+  const stations = [
+    { seq:1,  st:0,  time:'01:54:43', t:0,    mean:2446.47700, med:2446.4776, sd:0.00558, sus:0, corr:0.000000, gcorr:2446.477000 },
+    { seq:2,  st:2,  time:'02:00:59', t:376,  mean:2446.44074, med:2446.4403, sd:0.00196, sus:1, corr:0.000290, gcorr:2446.440450 },
+    { seq:3,  st:4,  time:'02:06:46', t:723,  mean:2446.44010, med:2446.4402, sd:0.00382, sus:0, corr:0.000557, gcorr:2446.439543 },
+    { seq:4,  st:6,  time:'02:12:29', t:1066, mean:2446.42766, med:2446.4272, sd:0.00288, sus:0, corr:0.000822, gcorr:2446.426838 },
+    { seq:5,  st:8,  time:'02:19:23', t:1480, mean:2446.42320, med:2446.4249, sd:0.00405, sus:1, corr:0.001141, gcorr:2446.422059 },
+    { seq:6,  st:10, time:'02:25:23', t:1840, mean:2446.41652, med:2446.4161, sd:0.00444, sus:1, corr:0.001419, gcorr:2446.415101 },
+    { seq:7,  st:12, time:'02:32:20', t:2257, mean:2446.41380, med:2446.4109, sd:0.00592, sus:0, corr:0.001740, gcorr:2446.412060 },
+    { seq:8,  st:14, time:'02:39:34', t:2691, mean:2446.39640, med:2446.3934, sd:0.00793, sus:1, corr:0.002075, gcorr:2446.394325 },
+    { seq:9,  st:16, time:'02:45:42', t:3059, mean:2446.37774, med:2446.3773, sd:0.00448, sus:0, corr:0.002359, gcorr:2446.375381 },
+    { seq:10, st:18, time:'02:51:38', t:3415, mean:2446.37104, med:2446.3664, sd:0.01425, sus:1, corr:0.002633, gcorr:2446.368407 },
+    { seq:11, st:20, time:'02:58:03', t:3800, mean:2446.34322, med:2446.3440, sd:0.00284, sus:0, corr:0.002930, gcorr:2446.340290 },
+    { seq:12, st:22, time:'03:03:40', t:4137, mean:2446.31724, med:2446.3160, sd:0.00793, sus:0, corr:0.003190, gcorr:2446.314050 },
+    { seq:13, st:24, time:'03:10:35', t:4552, mean:2446.30312, med:2446.3037, sd:0.00201, sus:0, corr:0.003510, gcorr:2446.299610 },
+    { seq:14, st:26, time:'03:16:39', t:4916, mean:2446.29758, med:2446.2985, sd:0.00354, sus:1, corr:0.003790, gcorr:2446.293790 },
+    { seq:15, st:0,  time:'03:26:22', t:5499, mean:2446.48124, med:2446.4811, sd:0.00111, sus:0, corr:0.004240, gcorr:2446.477000 },
+  ];
+
+  const BASE = 2446.4770;
+
+  const tbody = document.querySelector('#dataTable tbody');
+  stations.forEach(s => {
+    const tr = document.createElement('tr');
+    if (s.st === 0) tr.classList.add('base');
+    if (s.sus > 0) tr.classList.add('suspect');
+    const label = s.seq === 15 ? "0′" : String(s.st);
+    tr.innerHTML = `
+      <td>${s.seq}</td>
+      <td>${label}</td>
+      <td class="mono">${s.time}</td>
+      <td class="mono">${s.t}</td>
+      <td class="mono">${s.mean.toFixed(5)}</td>
+      <td class="mono">${s.med.toFixed(4)}</td>
+      <td class="mono">${s.sd.toFixed(5)}</td>
+      <td>${s.sus || '—'}</td>
+      <td class="mono">${s.corr.toFixed(6)}</td>
+      <td class="mono">${s.gcorr.toFixed(5)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const labels = stations.map(s => s.seq === 15 ? "0′" : String(s.st));
+  const rawDelta = stations.map(s => +(s.mean - BASE).toFixed(5));
+  const corrDelta = stations.map(s => +(s.gcorr - BASE).toFixed(5));
+
+  const ctx = document.getElementById('profileChart').getContext('2d');
+  const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '改正前 Δg',
+          data: rawDelta,
+          borderColor: '#a67c52',
+          backgroundColor: 'rgba(166,124,82,0.1)',
+          borderWidth: 2,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          tension: 0.18,
+        },
+        {
+          label: '改正後 Δg',
+          data: corrDelta,
+          borderColor: '#2f4f42',
+          backgroundColor: 'rgba(47,79,66,0.1)',
+          borderWidth: 2.5,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          tension: 0.18,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: { usePointStyle: true, padding: 16, font: { family: "'Noto Sans TC', sans-serif", size: 12 } }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(31,29,26,0.9)',
+          titleFont: { family: "'Noto Sans TC', sans-serif" },
+          bodyFont: { family: "'JetBrains Mono', monospace", size: 12 },
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(5)} mGal`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          title: { display: true, text: '測點編號', font: { family: "'Noto Sans TC', sans-serif", size: 12 } },
+          grid: { color: 'rgba(0,0,0,0.04)' },
+          ticks: { font: { family: "'JetBrains Mono', monospace", size: 11 } },
+        },
+        y: {
+          title: { display: true, text: 'Δg (mGal)', font: { family: "'Noto Sans TC', sans-serif", size: 12 } },
+          grid: { color: 'rgba(0,0,0,0.05)' },
+          ticks: { font: { family: "'JetBrains Mono', monospace", size: 11 } },
+        },
+      },
+    },
+  });
+
+  document.querySelectorAll('.chart-controls button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.chart-controls button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const mode = btn.dataset.mode;
+      chart.data.datasets[0].hidden = mode === 'corr';
+      chart.data.datasets[1].hidden = mode === 'raw';
+      chart.update();
+    });
+  });
+</script>
+
+</body>
+</html>
